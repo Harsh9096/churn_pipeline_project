@@ -35,6 +35,7 @@ An end-to-end ELT pipeline to ingest customer churn CSV data, transform, validat
 ├── docker-compose.yaml     # Service definitions
 ├── .env                    # Environment variables
 ├── README.md               # Project documentation
+├── scripts/pyspark_generic_ingest.py  # Generic PySpark ingestion
 └── run_ge_validation.py    # Script to validate staging
 ```
 
@@ -98,6 +99,33 @@ docker exec -it <postgres_container> psql -U airflow -d churn_dw
 SELECT * FROM staging.churn_raw LIMIT 5;
 -- Check production
 SELECT * FROM production.fact_churn_customer LIMIT 5;
+```
+
+### 6. **Generic PySpark Ingestion**
+Use `scripts/pyspark_generic_ingest.py` to parameterize ingestion for file or JDBC sinks.
+Example (CSV → Parquet):
+```bash
+python scripts/pyspark_generic_ingest.py \
+  --input-path data/customer_churn_data.csv \
+  --input-format csv \
+  --read-option header=true \
+  --read-option inferSchema=true \
+  --output-type parquet \
+  --output-path data/processed/churn \
+  --mode overwrite
+```
+Example (CSV → Postgres via JDBC):
+```bash
+python scripts/pyspark_generic_ingest.py \
+  --input-path data/customer_churn_data.csv \
+  --input-format csv \
+  --read-option header=true \
+  --output-type jdbc \
+  --jdbc-url jdbc:postgresql://localhost:5432/churn_dw \
+  --jdbc-table staging.churn_raw \
+  --jdbc-user airflow \
+  --jdbc-password airflow \
+  --mode overwrite
 ```
 
 ### 5. **Metabase**
